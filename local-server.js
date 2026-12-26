@@ -9,7 +9,7 @@ const { getDatabase } = require('./lib/db-factory');
 const { parseExcelWords, buildXlsxFromRows, buildTemplateXlsx } = require('./lib/xlsx-parser');
 const { sendJson, readRawBody, readJsonBody } = require('./lib/http-helpers');
 
-const ROOT_DIR = __dirname;
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3000);
 
 const db = getDatabase();
@@ -31,18 +31,9 @@ function serveStaticFile(reqPath, res) {
   if (relPath === '/' || relPath === '') relPath = '/index.html';
 
   const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  const fullPath = path.join(ROOT_DIR, safePath);
+  const fullPath = path.join(PUBLIC_DIR, safePath);
 
-  const blockedPrefixes = ['database', 'lib', 'api', 'node_modules', '.git', '.env'];
-  const firstSegment = safePath.replace(/^[/\\]+/, '').split(/[/\\]/)[0];
-
-  if (
-    !fullPath.startsWith(ROOT_DIR) ||
-    blockedPrefixes.includes(firstSegment) ||
-    safePath.endsWith('server.js') ||
-    safePath.endsWith('package.json') ||
-    safePath.endsWith('package-lock.json')
-  ) {
+  if (!fullPath.startsWith(PUBLIC_DIR)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Erişim reddedildi');
     return;
