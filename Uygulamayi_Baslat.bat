@@ -7,5 +7,5 @@ echo Turkiye Agiz Atlasi baslatiliyor...
 echo Tarayici otomatik olarak http://localhost:3000 adresinde acilacaktir.
 echo.
 start "" cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:3000"
-node local-server.js
+node server.js
 pause

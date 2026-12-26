@@ -9,10 +9,7 @@ const { getDatabase } = require('./lib/db-factory');
 const { parseExcelWords, buildXlsxFromRows, buildTemplateXlsx } = require('./lib/xlsx-parser');
 const { sendJson, readRawBody, readJsonBody } = require('./lib/http-helpers');
 
-const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT || 3000);
-
-const db = getDatabase();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -26,41 +23,65 @@ const MIME_TYPES = {
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 };
 
-function serveStaticFile(reqPath, res) {
-  let relPath = decodeURIComponent(reqPath);
+function resolvePublicFile(reqPath) {
+  let relPath = '/';
+  try {
+    relPath = decodeURIComponent(reqPath || '/');
+  } catch {
+    relPath = '/';
+  }
   if (relPath === '/' || relPath === '') relPath = '/index.html';
 
-  const safePath = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '');
-  const fullPath = path.join(PUBLIC_DIR, safePath);
+  const safeRel = path.normalize(relPath).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
+  const candidateDirs = [
+    path.join(__dirname, 'public'),
+    path.join(process.cwd(), 'public')
+  ];
 
-  if (!fullPath.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Erişim reddedildi');
+  for (const dir of candidateDirs) {
+    const full = path.join(dir, safeRel);
+    if (full.startsWith(dir) && fs.existsSync(full) && fs.statSync(full).isFile()) {
+      return full;
+    }
+  }
+  return null;
+}
+
+function serveStaticFile(reqPath, res) {
+  const fullPath = resolvePublicFile(reqPath);
+  if (!fullPath) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Dosya bulunamadı');
     return;
   }
 
-  fs.stat(fullPath, (err, stat) => {
-    if (err || !stat.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Dosya bulunamadı');
-      return;
-    }
-
-    const ext = path.extname(fullPath).toLowerCase();
-    const mime = MIME_TYPES[ext] || 'application/octet-stream';
-    res.writeHead(200, {
-      'Content-Type': mime,
-      'Cache-Control': 'no-cache'
-    });
-    fs.createReadStream(fullPath).pipe(res);
+  const ext = path.extname(fullPath).toLowerCase();
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  res.writeHead(200, {
+    'Content-Type': mime,
+    'Cache-Control': 'no-cache'
   });
+  fs.createReadStream(fullPath).pipe(res);
 }
 
 async function handleApi(req, res, parsedUrl) {
   const pathname = parsedUrl.pathname;
-  const method = req.method.toUpperCase();
+  const method = (req.method || 'GET').toUpperCase();
 
   try {
+    if (method === 'GET' && (pathname === '/api/template.xlsx' || pathname === '/api/template')) {
+      const xlsxBuf = buildTemplateXlsx();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES['.xlsx'],
+        'Content-Disposition': 'attachment; filename="Turkiye_Agiz_Atlasi_Sablon.xlsx"',
+        'Content-Length': xlsxBuf.length
+      });
+      res.end(xlsxBuf);
+      return;
+    }
+
+    const db = getDatabase();
+
     if (method === 'GET' && pathname === '/api/words') {
       const [words, recentWords, stats] = await Promise.all([
         db.getAllWords(),
@@ -108,17 +129,6 @@ async function handleApi(req, res, parsedUrl) {
         db.getStats()
       ]);
       return sendJson(res, 200, { ...result, words, recentWords, stats });
-    }
-
-    if (method === 'GET' && (pathname === '/api/template.xlsx' || pathname === '/api/template')) {
-      const xlsxBuf = buildTemplateXlsx();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES['.xlsx'],
-        'Content-Disposition': 'attachment; filename="Turkiye_Agiz_Atlasi_Sablon.xlsx"',
-        'Content-Length': xlsxBuf.length
-      });
-      res.end(xlsxBuf);
-      return;
     }
 
     if (method === 'GET' && (pathname === '/api/export.xlsx' || pathname === '/api/export')) {
@@ -178,12 +188,12 @@ async function handleApi(req, res, parsedUrl) {
 
     return sendJson(res, 404, { error: 'API uç noktası bulunamadı.' });
   } catch (err) {
-    return sendJson(res, 400, { error: err.message || 'İşlem sırasında bir hata oluştu.' });
+    return sendJson(res, 500, { error: err.message || 'İşlem sırasında bir hata oluştu.' });
   }
 }
 
-const server = http.createServer((req, res) => {
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+function requestHandler(req, res) {
+  const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
   if (parsedUrl.pathname.startsWith('/api/')) {
     handleApi(req, res, parsedUrl);
@@ -191,10 +201,14 @@ const server = http.createServer((req, res) => {
   }
 
   serveStaticFile(parsedUrl.pathname, res);
-});
+}
 
-server.listen(PORT, '127.0.0.1', async () => {
+const server = http.createServer(requestHandler);
+
+server.listen(PORT, async () => {
+  if (process.env.VERCEL) return;
   try {
+    const db = getDatabase();
     const stats = await db.getStats();
     console.log('');
     console.log('==============================================================');
@@ -209,3 +223,5 @@ server.listen(PORT, '127.0.0.1', async () => {
     console.error('Veritabanı başlatma hatası:', err.message);
   }
 });
+
+module.exports = requestHandler;

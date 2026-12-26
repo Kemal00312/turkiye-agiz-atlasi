@@ -1,13 +1,3 @@
 {
-  "version": 2,
-  "outputDirectory": "public",
-  "rewrites": [
-    { "source": "/api/template.xlsx", "destination": "/api/template" },
-    { "source": "/api/export.xlsx", "destination": "/api/export" }
-  ],
-  "functions": {
-    "api/**/*.js": {
-      "maxDuration": 30
-    }
-  }
+  "version": 2
 }

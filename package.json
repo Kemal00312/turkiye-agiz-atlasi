@@ -2,11 +2,12 @@
   "name": "turkiye-agiz-atlasi",
   "version": "1.0.0",
   "description": "TÜBİTAK Araştırma Projesi - Türkiye Ağız Atlası (İnteraktif 7 Bölge Haritası, Supabase & SQLite Veritabanı, Excel Toplu Yükleme)",
+  "main": "server.js",
   "scripts": {
-    "start": "node local-server.js"
+    "start": "node server.js"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "dependencies": {
     "pg": "^8.13.1"
