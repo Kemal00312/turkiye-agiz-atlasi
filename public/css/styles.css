@@ -297,6 +297,27 @@ body {
   background: #fef3f2;
 }
 
+.btn-danger-outline {
+  background: #ffffff;
+  color: #b42318;
+  border-color: #f3c4c0;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fef3f2;
+  border-color: #e49b94;
+}
+
+.btn-danger {
+  background: #c8332b;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(200, 51, 43, 0.24);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #ad261f;
+}
+
 /* ===========================
    MAIN CONTENT & HERO
    =========================== */
@@ -1942,6 +1963,86 @@ body {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+.recent-card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.card-delete-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  flex-shrink: 0;
+}
+
+.card-delete-btn:hover {
+  background: #fef3f2;
+  border-color: #f3c4c0;
+  color: #c8332b;
+}
+
+.word-card-actions-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.modal-card-sm {
+  max-width: 440px;
+  padding: 26px 26px 22px;
+}
+
+.delete-modal-body {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.delete-modal-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 15px;
+  background: #fef3f2;
+  color: #c8332b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.delete-modal-body h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.delete-modal-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.delete-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
 }
 
 /* ===========================

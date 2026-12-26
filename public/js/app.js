@@ -25,7 +25,8 @@
     activeRegionId: null,
     openedByWord: {},
     pendingExcelFile: null,
-    pendingExcelPreview: null
+    pendingExcelPreview: null,
+    pendingDeleteWord: null
   };
 
   // ===========================
@@ -74,6 +75,7 @@
     openedCountText: document.getElementById('openedCountText'),
     revealAllBtn: document.getElementById('revealAllBtn'),
     hideAllBtn: document.getElementById('hideAllBtn'),
+    detailDeleteWordBtn: document.getElementById('detailDeleteWordBtn'),
 
     mapCanvasWrap: document.getElementById('mapCanvasWrap'),
     turkeyMapSvg: document.getElementById('turkeyMapSvg'),
@@ -110,6 +112,12 @@
     excelFooterNote: document.getElementById('excelFooterNote'),
     cancelExcelModalBtn: document.getElementById('cancelExcelModalBtn'),
     confirmExcelImportBtn: document.getElementById('confirmExcelImportBtn'),
+
+    deleteConfirmBackdrop: document.getElementById('deleteConfirmBackdrop'),
+    deleteConfirmTitle: document.getElementById('deleteConfirmTitle'),
+    deleteConfirmDesc: document.getElementById('deleteConfirmDesc'),
+    cancelDeleteConfirmBtn: document.getElementById('cancelDeleteConfirmBtn'),
+    confirmDeleteWordBtn: document.getElementById('confirmDeleteWordBtn'),
 
     toast: document.getElementById('toast')
   };
@@ -414,14 +422,26 @@
     recent.forEach((word) => {
       const recorded = countRecordedRegions(word);
       const sourceText = word.source === 'excel' ? 'Excel' : 'Manuel';
-      const card = document.createElement('button');
-      card.type = 'button';
+      const card = document.createElement('div');
       card.className = 'recent-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
       card.innerHTML = `
         <div>
           <div class="recent-card-top">
-            <span class="badge-new">YENİ</span>
-            <span class="badge-source">${sourceText}</span>
+            <div class="recent-card-top-right">
+              <span class="badge-new">YENİ</span>
+              <span class="badge-source">${sourceText}</span>
+            </div>
+            <button type="button" class="card-delete-btn" data-delete-id="${escapeHtml(word.id)}" title="Kelimeyi sil" aria-label="${escapeHtml(word.word)} kelimesini sil">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+            </button>
           </div>
           <h3 class="recent-card-title">${escapeHtml(word.word)}</h3>
         </div>
@@ -431,6 +451,19 @@
         </div>
       `;
       card.addEventListener('click', () => openWordDetail(word.id));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openWordDetail(word.id);
+        }
+      });
+      const delBtn = card.querySelector('.card-delete-btn');
+      if (delBtn) {
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDeleteConfirmModal(word);
+        });
+      }
       grid.appendChild(card);
     });
 
@@ -546,9 +579,10 @@
       const openedCount = getOpenedRegions(word.id).length;
       const isSoylenis = word.category === 'soylenis';
 
-      const card = document.createElement('button');
-      card.type = 'button';
+      const card = document.createElement('div');
       card.className = 'word-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
       card.setAttribute('data-word-id', word.id);
 
       const descText = isSoylenis
@@ -565,11 +599,22 @@
               </span>
               ${word.isCustom ? '<span class="badge-new">YENİ</span>' : ''}
             </div>
-            <span class="card-chevron" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </span>
+            <div class="word-card-actions-top">
+              <button type="button" class="card-delete-btn" data-delete-id="${escapeHtml(word.id)}" title="Kelimeyi sil" aria-label="${escapeHtml(word.word)} kelimesini sil">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+              </button>
+              <span class="card-chevron" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </span>
+            </div>
           </div>
           <h3 class="word-card-title">${escapeHtml(word.word)}</h3>
           <p class="word-card-desc">${escapeHtml(descText)}</p>
@@ -585,6 +630,19 @@
       `;
 
       card.addEventListener('click', () => openWordDetail(word.id));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openWordDetail(word.id);
+        }
+      });
+      const delBtn = card.querySelector('.card-delete-btn');
+      if (delBtn) {
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDeleteConfirmModal(word);
+        });
+      }
       frag.appendChild(card);
     });
 
@@ -901,7 +959,7 @@
         const input = document.getElementById(`reg_${reg.id}`);
         if (input) input.value = wordToEdit.regions[reg.id] || '';
       });
-      dom.deleteWordBtn.classList.toggle('hidden', !wordToEdit.isCustom);
+      dom.deleteWordBtn.classList.remove('hidden');
       dom.saveWordBtn.textContent = 'Değişiklikleri Kaydet';
     } else {
       dom.wordModalTitle.textContent = 'Yeni Kelime Ekle';
@@ -987,24 +1045,54 @@
     }
   }
 
-  async function handleDeleteWord() {
-    const editId = dom.editWordId.value;
-    if (!editId) return;
+  function openDeleteConfirmModal(word) {
+    if (!word) return;
+    state.pendingDeleteWord = word;
+    dom.deleteConfirmTitle.textContent = `"${word.word}" Silinsin mi?`;
+    dom.deleteConfirmDesc.textContent = `"${word.word}" kelimesi ve tüm bölgelerdeki kayıtları veritabanından kalıcı olarak silinecektir. Bu işlem geri alınamaz.`;
+    dom.confirmDeleteWordBtn.disabled = false;
+    dom.confirmDeleteWordBtn.textContent = 'Evet, Kalıcı Olarak Sil';
+    dom.deleteConfirmBackdrop.classList.remove('hidden');
+  }
 
-    dom.deleteWordBtn.disabled = true;
+  function closeDeleteConfirmModal() {
+    state.pendingDeleteWord = null;
+    dom.deleteConfirmBackdrop.classList.add('hidden');
+  }
+
+  async function executeDeleteWord() {
+    const word = state.pendingDeleteWord;
+    if (!word) return;
+
+    dom.confirmDeleteWordBtn.disabled = true;
+    dom.confirmDeleteWordBtn.textContent = 'Siliniyor...';
+
     try {
-      const data = await apiRequest(`/api/words/${editId}`, { method: 'DELETE' });
+      const data = await apiRequest(`/api/words/${word.id}`, { method: 'DELETE' });
       applyApiPayload(data);
-      delete state.openedByWord[String(editId)];
+      delete state.openedByWord[String(word.id)];
       saveOpenedState();
+      closeDeleteConfirmModal();
       closeWordModal();
-      showToast(`"${data.deleted.word}" veritabanından silindi.`);
-      returnToHome();
+      showToast(`"${word.word}" veritabanından kalıcı olarak silindi.`);
+
+      if (String(state.currentWordId) === String(word.id)) {
+        returnToHome();
+      } else {
+        renderHome();
+      }
     } catch (err) {
       showToast(err.message);
-    } finally {
-      dom.deleteWordBtn.disabled = false;
+      dom.confirmDeleteWordBtn.disabled = false;
+      dom.confirmDeleteWordBtn.textContent = 'Evet, Kalıcı Olarak Sil';
     }
+  }
+
+  function handleDeleteWord() {
+    const editId = dom.editWordId.value;
+    if (!editId) return;
+    const word = state.words.find((w) => String(w.id) === String(editId));
+    if (word) openDeleteConfirmModal(word);
   }
 
   async function handleExcelFileSelected(file) {
@@ -1201,6 +1289,16 @@
     dom.nextWordBtn.addEventListener('click', () => navigateWord(1));
     dom.revealAllBtn.addEventListener('click', revealAllRegions);
     dom.hideAllBtn.addEventListener('click', hideAllRegions);
+    dom.detailDeleteWordBtn.addEventListener('click', () => {
+      const current = getCurrentWord();
+      if (current) openDeleteConfirmModal(current);
+    });
+
+    dom.cancelDeleteConfirmBtn.addEventListener('click', closeDeleteConfirmModal);
+    dom.confirmDeleteWordBtn.addEventListener('click', executeDeleteWord);
+    dom.deleteConfirmBackdrop.addEventListener('click', (e) => {
+      if (e.target === dom.deleteConfirmBackdrop) closeDeleteConfirmModal();
+    });
 
     // Modal tabs & controls
     dom.modalTabButtons.forEach((btn) => {
@@ -1251,11 +1349,14 @@
     dom.confirmExcelImportBtn.addEventListener('click', handleConfirmExcelImport);
 
     document.addEventListener('keydown', (e) => {
+      const isDeleteOpen = !dom.deleteConfirmBackdrop.classList.contains('hidden');
       const isModalOpen = !dom.wordModalBackdrop.classList.contains('hidden');
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
       if (e.key === 'Escape') {
-        if (isModalOpen) {
+        if (isDeleteOpen) {
+          closeDeleteConfirmModal();
+        } else if (isModalOpen) {
           closeWordModal();
         } else if (state.currentWordId) {
           returnToHome();
@@ -1263,7 +1364,7 @@
         return;
       }
 
-      if (!isModalOpen && !isTyping && state.currentWordId) {
+      if (!isDeleteOpen && !isModalOpen && !isTyping && state.currentWordId) {
         if (e.key === 'ArrowRight') navigateWord(1);
         if (e.key === 'ArrowLeft') navigateWord(-1);
       }
