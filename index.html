@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Türkiye Ağız Atlası — TÜBİTAK Araştırma Projesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Üst Gezinme Çubuğu -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="Ana sayfaya dön">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Türkiye Ağız Atlası</span>
+          <span class="brand-subtitle">TÜBİTAK Araştırma Projesi &bull; Yöresel Kelime ve Ağız Haritası</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <div class="header-db-pill" id="dbStatusPill" title="SQLite Veritabanı Bağlantı Durumu">
+          <span class="db-dot" id="dbStatusDot"></span>
+          <span id="headerWordCount">68 Kelime</span>
+        </div>
+        <a href="/api/export.xlsx" class="btn btn-outline btn-export" id="exportExcelBtn" title="Veritabanındaki tüm kelimeleri Excel olarak indir">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Excel İndir</span>
+        </a>
+        <button type="button" class="btn btn-olive" id="openAddWordBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Yeni Kelime Ekle</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sunucu Bağlantı Uyarısı (yalnızca file:// ile açılırsa görünür) -->
+  <div class="server-notice hidden" id="serverNotice">
+    <div class="container server-notice-inner">
+      <span>
+        <strong>Çevrimdışı salt-okunur mod:</strong> Kalıcı SQLite veritabanı ve toplu Excel yükleme için klasördeki
+        <code>Uygulamayi_Baslat.bat</code> dosyasına çift tıklayarak uygulamayı başlatın.
+      </span>
+    </div>
+  </div>
+
+  <main class="main-content">
+    <!-- ANA EKRAN: KELİME LİSTESİ -->
+    <section id="homeView" class="view active" aria-label="Kelime seçimi">
+      <div class="container">
+        <div class="hero">
+          <span class="hero-badge">İNTERAKTİF AĞIZ ARAŞTIRMASI</span>
+          <h1 class="hero-title">Bir kelime seçin, bölgeleri keşfedin</h1>
+          <p class="hero-desc">
+            Türkçe Derleme Sözlüğü'nden derlenen kelimelerin Türkiye'nin 7 coğrafi bölgesinde
+            hangi anlamlara geldiğini ve nasıl farklı söylendiğini harita üzerinde keşfedin.
+          </p>
+
+          <div class="search-row">
+            <div class="search-box">
+              <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="searchInput"
+                class="search-input"
+                placeholder="Kelime veya yöresel anlam ara... (örnek: göcek, papatya, değer vermek)"
+                autocomplete="off"
+                aria-label="Kelime ara"
+              />
+              <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Aramayı temizle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" class="btn btn-random" id="randomWordBtn" title="Rastgele bir kelime aç">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Rastgele Kelime</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- YENİ EKLENEN KELİMELER (SON 10 KELİME) -->
+        <section class="recent-section" id="recentSection" aria-label="Yeni eklenen kelimeler">
+          <div class="recent-header">
+            <div class="recent-title-group">
+              <span class="recent-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              </span>
+              <div>
+                <div class="recent-title-row">
+                  <h2>Yeni Eklenen Kelimeler</h2>
+                  <span class="recent-count-pill" id="recentCountPill">0 / 10</span>
+                </div>
+                <p class="recent-subtitle" id="recentSubtitle">Veritabanına son eklenen en fazla 10 kelime burada öne çıkarılır.</p>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="quickExcelUploadBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Excel ile Toplu Yükle</span>
+            </button>
+          </div>
+
+          <div id="recentWordsContainer"></div>
+        </section>
+
+        <!-- TÜM KELİMELER BAŞLIK & FİLTRE ÇUBUĞU -->
+        <div class="catalog-heading-row">
+          <h2 class="catalog-title">Tüm Kelimeler</h2>
+        </div>
+
+        <div class="filters-panel">
+          <div class="filter-tabs" role="tablist" aria-label="Kategori filtresi">
+            <button type="button" class="filter-tab active" data-category="all" role="tab" aria-selected="true">
+              Tümü <span class="tab-count" id="countAll">68</span>
+            </button>
+            <button type="button" class="filter-tab" data-category="anlam" role="tab" aria-selected="false">
+              Yöresel Anlam <span class="tab-count" id="countAnlam">52</span>
+            </button>
+            <button type="button" class="filter-tab" data-category="soylenis" role="tab" aria-selected="false">
+              Yöresel Söyleniş <span class="tab-count" id="countSoylenis">16</span>
+            </button>
+          </div>
+
+          <div class="filter-meta">
+            <span class="result-summary" id="resultSummary">68 kelime listeleniyor</span>
+            <select id="sortSelect" class="sort-select" aria-label="Sıralama">
+              <option value="default">Sıralama: Proje Sırası</option>
+              <option value="newest">Sıralama: En Yeni Eklenen</option>
+              <option value="az">Sıralama: A → Z</option>
+              <option value="za">Sıralama: Z → A</option>
+              <option value="regions">Sıralama: En Çok Bölge</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hızlı Harf Filtresi -->
+        <div class="alphabet-bar" id="alphabetBar" aria-label="Harfe göre filtrele"></div>
+
+        <!-- Kelime Kartları Izgarası -->
+        <div class="words-grid" id="wordsGrid"></div>
+
+        <!-- Boş Arama Durumu -->
+        <div class="empty-search hidden" id="emptySearch">
+          <div class="empty-search-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3>Aramanızla eşleşen kelime bulunamadı</h3>
+          <p>Farklı bir kelime deneyebilir veya filtreleri temizleyebilirsiniz.</p>
+          <button type="button" class="btn btn-secondary" id="resetFiltersBtn">Filtreleri Temizle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAY EKRANI: TÜRKİYE HARİTASI VE BÖLGELER -->
+    <section id="detailView" class="view hidden" aria-label="Kelime harita incelemesi">
+      <div class="container">
+        <!-- Üst Kelime Kontrol Barı -->
+        <div class="detail-topbar">
+          <div class="detail-topbar-left">
+            <button type="button" class="btn-back" id="backToListBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Kelimelere Dön</span>
+            </button>
+
+            <div class="selected-word-meta">
+              <div class="selected-word-eyebrow-row">
+                <span class="selected-word-eyebrow">SEÇİLİ KELİME</span>
+                <span class="category-chip" id="detailCategoryChip">Yöresel Anlam</span>
+                <span class="source-chip hidden" id="detailSourceChip">Yeni Kayıt</span>
+              </div>
+              <h2 class="selected-word-title" id="detailWordTitle">Göcek</h2>
+            </div>
+          </div>
+
+          <div class="detail-topbar-right">
+            <div class="word-nav-group" aria-label="Kelimeler arası geçiş">
+              <button type="button" class="btn-icon-nav" id="prevWordBtn" title="Önceki kelime (Sol ok)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <span class="word-index-label" id="wordIndexLabel">1 / 68</span>
+              <button type="button" class="btn-icon-nav" id="nextWordBtn" title="Sonraki kelime (Sağ ok)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+
+            <div class="opened-counter-pill">
+              <span>Açılan Bölge:</span>
+              <strong id="openedCountText">0 / 7</strong>
+            </div>
+
+            <button type="button" class="btn btn-terracotta" id="revealAllBtn">Tüm Bölgeleri Aç</button>
+            <button type="button" class="btn btn-outline" id="hideAllBtn">Tümünü Gizle</button>
+          </div>
+        </div>
+
+        <!-- Harita + Sağ Detay Kartı -->
+        <div class="detail-stage">
+          <!-- Sol: İnteraktif Türkiye Haritası -->
+          <div class="map-card">
+            <div class="map-card-header">
+              <p class="map-instruction">Bölgelerin üzerine tıklayarak yöresel anlam ve söylenişlerini açabilirsiniz.</p>
+              <div class="map-legend" aria-label="Harita göstergesi">
+                <span class="legend-item"><span class="legend-dot dot-closed"></span>Kapalı</span>
+                <span class="legend-item"><span class="legend-dot dot-opened"></span>Açık</span>
+                <span class="legend-item"><span class="legend-dot dot-active"></span>Seçili</span>
+                <span class="legend-item"><span class="legend-dot dot-empty"></span>Veri Yok</span>
+              </div>
+            </div>
+
+            <div class="map-canvas-wrap" id="mapCanvasWrap">
+              <svg
+                id="turkeyMapSvg"
+                class="turkey-svg"
+                viewBox="0 0 960 440"
+                role="img"
+                aria-label="Türkiye 7 Coğrafi Bölge İnteraktif Haritası"
+              ></svg>
+              <div class="map-tooltip hidden" id="mapTooltip" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- Sağ: Seçili Bölge Detay Paneli -->
+          <aside class="region-detail-card" id="regionDetailCard" aria-live="polite"></aside>
+        </div>
+
+        <!-- Alt Bölüm: Açılan Bölgeler -->
+        <section class="opened-section" aria-label="Açılan bölgeler özeti">
+          <div class="opened-section-header">
+            <div class="opened-title-group">
+              <h3>Açılan Bölgeler</h3>
+              <span class="opened-badge" id="openedSectionBadge">0</span>
+            </div>
+            <span class="opened-hint">Tıklayarak detayına gidebilirsiniz</span>
+          </div>
+
+          <div id="openedRegionsContainer"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alt Bilgi -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Türkiye Ağız Atlası &bull; TÜBİTAK Araştırma Projesi</span>
+      <span id="footerDbInfo">Kaynak: Türk Dil Kurumu — Türkçe Derleme Sözlüğü &bull; SQLite Veritabanı: database/agiz_atlasi.db</span>
+    </div>
+  </footer>
+
+  <!-- Yeni Kelime Ekle / Düzenle / Excel Toplu Yükleme Modalı -->
+  <div class="modal-backdrop hidden" id="wordModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="wordModalTitle">Yeni Kelime Ekle</h3>
+          <p class="modal-subtitle" id="wordModalSubtitle">Tek tek kelime girebilir veya Excel dosyasıyla toplu kelime yükleyebilirsiniz.</p>
+        </div>
+        <button type="button" class="modal-close" id="closeWordModalBtn" aria-label="Pencereyi kapat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Sekmeleri (yalnızca yeni ekleme modunda görünür) -->
+      <div class="modal-tabs" id="modalTabs" role="tablist">
+        <button type="button" class="modal-tab active" data-tab="single" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Tek Kelime Ekle
+        </button>
+        <button type="button" class="modal-tab" data-tab="excel" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="16" y2="17"></line>
+          </svg>
+          Excel ile Toplu Yükle (.xlsx)
+        </button>
+      </div>
+
+      <!-- SEKME 1: TEK KELİME FORMU -->
+      <form id="wordForm" class="modal-form">
+        <input type="hidden" id="editWordId" value="" />
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="inputWordName">Kelime / Kavram <span class="required">*</span></label>
+            <input type="text" id="inputWordName" required placeholder="Örn: Göcek, Papatya, Değer Vermek" />
+          </div>
+
+          <div class="form-group">
+            <label for="inputWordCategory">Kayıt Türü</label>
+            <select id="inputWordCategory">
+              <option value="anlam">Yöresel Anlam Farkı</option>
+              <option value="soylenis">Yöresel Söyleniş Farkı</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-regions-title">Bölgelere Göre Anlam / Söyleniş (Boş bırakılan bölgeler "Veri yok" görünür)</div>
+
+        <div class="form-regions-grid">
+          <div class="form-group">
+            <label for="reg_marmara">Marmara Bölgesi</label>
+            <input type="text" id="reg_marmara" placeholder="Marmara kaydı..." />
+          </div>
+          <div class="form-group">
+            <label for="reg_ege">Ege Bölgesi</label>
+            <input type="text" id="reg_ege" placeholder="Ege kaydı..." />
+          </div>
+          <div class="form-group">
+            <label for="reg_akdeniz">Akdeniz Bölgesi</label>
+            <input type="text" id="reg_akdeniz" placeholder="Akdeniz kaydı..." />
+          </div>
+          <div class="form-group">
+            <label for="reg_ic_anadolu">İç Anadolu Bölgesi</label>
+            <input type="text" id="reg_ic_anadolu" placeholder="İç Anadolu kaydı..." />
+          </div>
+          <div class="form-group">
+            <label for="reg_karadeniz">Karadeniz Bölgesi</label>
+            <input type="text" id="reg_karadeniz" placeholder="Karadeniz kaydı..." />
+          </div>
+          <div class="form-group">
+            <label for="reg_guneydogu_anadolu">Güneydoğu Anadolu Bölgesi</label>
+            <input type="text" id="reg_guneydogu_anadolu" placeholder="Güneydoğu Anadolu kaydı..." />
+          </div>
+          <div class="form-group form-group-full">
+            <label for="reg_dogu_anadolu">Doğu Anadolu Bölgesi</label>
+            <input type="text" id="reg_dogu_anadolu" placeholder="Doğu Anadolu kaydı..." />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-ghost hidden" id="deleteWordBtn">Kelimeyi Sil</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-outline" id="cancelWordModalBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-olive" id="saveWordBtn">Veritabanına Kaydet</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- SEKME 2: EXCEL İLE TOPLU YÜKLEME -->
+      <div id="excelUploadPanel" class="excel-panel hidden">
+        <div class="excel-format-card">
+          <div class="excel-format-head">
+            <strong>Beklenen Excel Sütun Formatı (TÜBİTAK.xlsx ile birebir aynı)</strong>
+            <a href="/api/template.xlsx" class="template-link" download>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Örnek Şablon İndir (.xlsx)
+            </a>
+          </div>
+          <div class="excel-columns-strip">
+            <span>KELİMELER</span>
+            <span>MARMARA</span>
+            <span>EGE</span>
+            <span>AKDENİZ</span>
+            <span>İÇ ANADOLU</span>
+            <span>KARADENİZ</span>
+            <span>GÜNEYDOĞU ANADOLU</span>
+            <span>DOĞU ANADOLU</span>
+          </div>
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="excelCategorySelect">Yüklenecek Kelimelerin Türü</label>
+            <select id="excelCategorySelect">
+              <option value="auto">Otomatik Algıla (Önerilen)</option>
+              <option value="anlam">Tümü: Yöresel Anlam Farkı</option>
+              <option value="soylenis">Tümü: Yöresel Söyleniş Farkı</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="excelDuplicateSelect">Aynı Kelime Varsa</label>
+            <select id="excelDuplicateSelect">
+              <option value="skip">Mevcut Kaydı Koru (Atla)</option>
+              <option value="update">Mevcut Kaydı Güncelle</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="excel-dropzone" id="excelDropzone" tabindex="0" role="button" aria-label="Excel dosyası seç veya sürükle bırak">
+          <input type="file" id="excelFileInput" accept=".xlsx" class="hidden" />
+          <div class="excel-dropzone-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="excel-dropzone-text" id="excelDropzoneText">
+            <strong>.xlsx dosyasını buraya sürükleyin</strong> veya seçmek için tıklayın
+          </div>
+          <span class="excel-dropzone-hint">Tüm yeni kelimeler kalıcı olarak SQLite veritabanına kaydedilir</span>
+        </div>
+
+        <div class="excel-error hidden" id="excelErrorBox"></div>
+
+        <!-- Önizleme Alanı -->
+        <div class="excel-preview hidden" id="excelPreviewBox">
+          <div class="excel-preview-stats" id="excelPreviewStats"></div>
+          <div class="excel-preview-table-wrap">
+            <table class="excel-preview-table">
+              <thead>
+                <tr>
+                  <th>Satır</th>
+                  <th>Kelime</th>
+                  <th>Tür</th>
+                  <th>Bölge</th>
+                  <th>Durum</th>
+                </tr>
+              </thead>
+              <tbody id="excelPreviewTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="excel-footer-note" id="excelFooterNote">Henüz dosya seçilmedi</span>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-outline" id="cancelExcelModalBtn">Vazgeç</button>
+            <button type="button" class="btn btn-olive" id="confirmExcelImportBtn" disabled>
+              Veritabanına Toplu Kaydet
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bildirim Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/turkey-map.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

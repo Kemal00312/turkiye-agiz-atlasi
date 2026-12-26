@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/template.xlsx", "destination": "/api/template" },
+    { "source": "/api/export.xlsx", "destination": "/api/export" }
+  ],
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30
+    }
+  }
+}

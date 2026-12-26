@@ -1,0 +1,17 @@
+# Gizli ortam değişkenleri (ASLA GitHub'a yüklenmez!)
+.env
+.env.local
+.env.*.local
+
+# Bağımlılıklar
+node_modules/
+
+# Yerel SQLite çalışma dosyaları (ilk açılışta otomatik oluşturulur)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+
+# Sistem dosyaları
+.DS_Store
+Thumbs.db
+.vercel/
